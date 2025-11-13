@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <title>Πορεία Οδυσσέα - Χάρτης Οδύσσειας</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+  <style>
+    :root {
+      --burgundy: #800020;
+      --bg: #f5f5f4;
+      --border: #d4d4d4;
+      --text: #111827;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: #222;
+      color: #f9fafb;
+      padding: 0.7rem 1rem;
+      border-bottom: 2px solid #000;
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .header-title img {
+      height: 48px;
+      width: auto;
+      border-radius: 4px;
+      background: transparent;
+    }
+
+    .header-text h1 {
+      margin: 0;
+      font-size: 1.3rem;
+    }
+
+    .header-text p {
+      margin: 0.2rem 0 0;
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+
+    main {
+      display: flex;
+      height: calc(100vh - 110px);
+      border-top: 1px solid #000;
+    }
+
+    .sidebar {
+      width: 360px;
+      max-width: 100%;
+      background: #fff;
+      border-right: 1px solid #000;
+      padding: 0.7rem;
+      overflow-y: auto;
+      font-size: 0.85rem;
+    }
+
+    .sidebar h2 {
+      font-size: 1rem;
+      margin: 0.4rem 0;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.2rem;
+      color: var(--burgundy);
+    }
+
+    .sidebar section {
+      margin-bottom: 1rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      margin: 0.1rem 0;
+    }
+
+    .color-box {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid #00000055;
+    }
+
+    .color-odyssey {
+      background: var(--burgundy);
+    }
+
+    .color-g1 { background: #2563eb; }
+    .color-g2 { background: #16a34a; }
+    .color-g3 { background: #f97316; }
+    .color-g4 { background: #a855f7; }
+    .color-g5 { background: #e11d48; }
+    .color-g6 { background: #0d9488; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin: 0.15rem 0;
+      font-size: 0.85rem;
+    }
+
+    .toggle-row input {
+      margin: 0;
+    }
+
+    .stops-list {
+      padding-left: 1.1rem;
+      margin: 0.4rem 0 0;
+    }
+
+    .stops-list li {
+      margin-bottom: 0.2rem;
+    }
+
+    .stop-btn {
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .stop-btn:hover {
+      background: #e5e7eb;
+    }
+
+    .student-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      margin-top: 0.3rem;
+    }
+
+    .group-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      padding: 0.25rem 0;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .group-row-title {
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .group-row button {
+      font-size: 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      padding: 0.25rem 0.5rem;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .group-row button:hover {
+      background: #e5e7eb;
+    }
+
+    #finishRouteBtn {
+      font-size: 0.8rem;
+      border-radius: 6px;
+      border: 1px solid #0f766e;
+      background: #ecfdf5;
+      padding: 0.25rem 0.5rem;
+      cursor: pointer;
+      text-align: left;
+      margin-top: 0.2rem;
+    }
+
+    #finishRouteBtn:hover {
+      background: #d1fae5;
+    }
+
+    #clearRoutesBtn {
+      font-size: 0.8rem;
+      border-radius: 6px;
+      border: 1px solid #ef4444;
+      background: #fef2f2;
+      padding: 0.25rem 0.5rem;
+      cursor: pointer;
+      text-align: left;
+      margin-top: 0.3rem;
+    }
+
+    #clearRoutesBtn:hover {
+      background: #fee2e2;
+    }
+
+    #status {
+      font-size: 0.8rem;
+      color: #4b5563;
+      margin-top: 0.3rem;
+      min-height: 2.4em;
+    }
+
+    #map {
+      flex: 1;
+      height: 100%;
+    }
+
+    footer {
+      height: 50px;
+      background: #f3f4f6;
+      border-top: 1px solid #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      text-align: center;
+      padding: 0 0.5rem;
+    }
+
+    /* Ετικέτα ονόματος διαδρομής πάνω στη γραμμή */
+    .route-label {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #d4d4d4;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      color: #111827;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+    }
+
+    @media (max-width: 768px) {
+      main {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        width: 100%;
+        height: 320px;
+        border-right: none;
+        border-bottom: 1px solid #000;
+      }
+
+      #map {
+        height: calc(100vh - 110px - 320px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-title">
+      <img src="greek logo.png" alt="Λογότυπο" />
+      <div class="header-text">
+        <h1>Πορεία Οδυσσέα στη Μεσόγειο</h1>
+        <p>
+          Η διαδρομή της Οδύσσειας. Οι μαθητές μπορούν να
+          σχεδιάσουν δικές τους διαδρομές (Ομάδες 1–6) πάνω στον ίδιο χάρτη.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <section>
+        <h2>Πώς χρησιμοποιώ τον χάρτη</h2>
+        <p>
+          ➤ Πάτησε σε μια στάση (1–14) για να μετακινηθεί ο χάρτης εκεί.<br />
+          ➤ Ενεργοποίησε / απενεργοποίησε τις διαδρομές με τα κουτάκια.<br />
+          ➤ Ως ομάδα, επέλεξε «Νέα διαδρομή» για την Ομάδα 1–6 και μετά
+          κάνε κλικ σε <strong>όσα σημεία θέλεις</strong> στον χάρτη.<br />
+          ➤ Όταν τελειώσεις, πάτησε «Ολοκλήρωση τρέχουσας διαδρομής».
+        </p>
+      </section>
+
+      <section>
+        <h2>Υπόμνημα</h2>
+        <div class="legend-item">
+          <span class="color-box color-odyssey"></span>
+          <span>Πορεία Οδυσσέα (14 στάσεις)</span>
+        </div>
+        <div class="legend-item">
+          <span class="color-box color-g1"></span>
+          <span>Διαδρομές Ομάδας 1</span>
+        </div>
+        <div class="legend-item">
+          <span class="color-box color-g2"></span>
+          <span>Διαδρομές Ομάδας 2</span>
+        </div>
+        <div class="legend-item">
+          <span class="color-box color-g3"></span>
+          <span>Διαδρομές Ομάδας 3</span>
+        </div>
+        <div class="legend-item">
+          <span class="color-box color-g4"></span>
+          <span>Διαδρομές Ομάδας 4</span>
+        </div>
+        <div class="legend-item">
+          <span class="color-box color-g5"></span>
+          <span>Διαδρομές Ομάδας 5</span>
+        </div>
+        <div class="legend-item">
+          <span class="color-box color-g6"></span>
+          <span>Διαδρομές Ομάδας 6</span>
+        </div>
+      </section>
+
+      <section>
+        <h2>Εμφάνιση / απόκρυψη</h2>
+        <div class="toggle-row">
+          <input type="checkbox" id="toggleOdyssey" checked />
+          <label for="toggleOdyssey">Διαδρομή Οδυσσέα</label>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" id="toggleG1" checked />
+          <label for="toggleG1">Ομάδα 1</label>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" id="toggleG2" checked />
+          <label for="toggleG2">Ομάδα 2</label>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" id="toggleG3" checked />
+          <label for="toggleG3">Ομάδα 3</label>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" id="toggleG4" checked />
+          <label for="toggleG4">Ομάδα 4</label>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" id="toggleG5" checked />
+          <label for="toggleG5">Ομάδα 5</label>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" id="toggleG6" checked />
+          <label for="toggleG6">Ομάδα 6</label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Στάσεις της Οδύσσειας</h2>
+        <ol class="stops-list">
+          <li><button class="stop-btn" data-stop="troy">Τροία</button></li>
+          <li><button class="stop-btn" data-stop="cicones">Κίκονες</button></li>
+          <li><button class="stop-btn" data-stop="lotus">Λωτοφάγοι</button></li>
+          <li><button class="stop-btn" data-stop="cyclopes">Κύκλωπες</button></li>
+          <li><button class="stop-btn" data-stop="aiolos">Αίολος</button></li>
+          <li><button class="stop-btn" data-stop="laestrygones">Λαιστρυγόνες</button></li>
+          <li><button class="stop-btn" data-stop="circe">Κίρκη</button></li>
+          <li><button class="stop-btn" data-stop="underworld">Κάτω Κόσμος</button></li>
+          <li><button class="stop-btn" data-stop="sirens">Σειρήνες</button></li>
+          <li><button class="stop-btn" data-stop="scylla">Σκύλλα και Χάρυβδη</button></li>
+          <li><button class="stop-btn" data-stop="helios">Νησί του Ήλιου</button></li>
+          <li><button class="stop-btn" data-stop="calypso">Καλυψώ</button></li>
+          <li><button class="stop-btn" data-stop="phaeacians">Φαίακες</button></li>
+          <li><button class="stop-btn" data-stop="ithaca">Ιθάκη</button></li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>Εργαλείο μαθητών</h2>
+        <div class="student-controls">
+          <div class="group-row">
+            <span class="group-row-title">Ομάδα 1</span>
+            <button class="group-btn" data-group="g1">
+              ➕ Νέα διαδρομή Ομάδας 1
+            </button>
+          </div>
+          <div class="group-row">
+            <span class="group-row-title">Ομάδα 2</span>
+            <button class="group-btn" data-group="g2">
+              ➕ Νέα διαδρομή Ομάδας 2
+            </button>
+          </div>
+          <div class="group-row">
+            <span class="group-row-title">Ομάδα 3</span>
+            <button class="group-btn" data-group="g3">
+              ➕ Νέα διαδρομή Ομάδας 3
+            </button>
+          </div>
+          <div class="group-row">
+            <span class="group-row-title">Ομάδα 4</span>
+            <button class="group-btn" data-group="g4">
+              ➕ Νέα διαδρομή Ομάδας 4
+            </button>
+          </div>
+          <div class="group-row">
+            <span class="group-row-title">Ομάδα 5</span>
+            <button class="group-btn" data-group="g5">
+              ➕ Νέα διαδρομή Ομάδας 5
+            </button>
+          </div>
+          <div class="group-row">
+            <span class="group-row-title">Ομάδα 6</span>
+            <button class="group-btn" data-group="g6">
+              ➕ Νέα διαδρομή Ομάδας 6
+            </button>
+          </div>
+
+          <button id="finishRouteBtn">
+            ✅ Ολοκλήρωση τρέχουσας διαδρομής
+          </button>
+
+          <button id="clearRoutesBtn">
+            🗑️ Καθαρισμός όλων των διαδρομών ομάδων
+          </button>
+        </div>
+        <p id="status">
+          Επίλεξε «Νέα διαδρομή» για κάποια ομάδα και μετά κάνε κλικ σε πολλά σημεία στον χάρτη (αφετηρία, ενδιάμεσα, τερματισμός).
+        </p>
+      </section>
+
+      <section>
+        <h2>Σήμερα, μια «Ιθάκη» μπορεί να είναι…</h2>
+        <p>
+          Χρησιμοποίησε τον χάρτη ως αφετηρία για γραπτό λόγο. Οι μαθητές μπορούν
+          να γράψουν μικρά κείμενα που ξεκινούν με:
+        </p>
+        <p style="font-style: italic; margin-top:0.3rem;">
+          «Σήμερα, μια Ιθάκη μπορεί να είναι μια ασφαλής χώρα μακριά από τον πόλεμο…»<br />
+          «Σήμερα, μια Ιθάκη μπορεί να είναι μια θέση εργασίας στο εξωτερικό…»<br />
+          «Σήμερα, μια Ιθάκη μπορεί να είναι ένα πανεπιστήμιο σε άλλη χώρα…»
+        </p>
+      </section>
+    </aside>
+
+    <div id="map"></div>
+  </main>
+
+  <footer>
+    ✨✍️ Created by Panagiotis Domvros, English and Drama Teacher, All Rights
+    Reserved ✍️✨
+  </footer>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // Αρχικοποίηση χάρτη στη Μεσόγειο
+    const map = L.map("map").setView([38.5, 18], 5);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(map);
+
+    // LayerGroups
+    const odysseyLayer = L.layerGroup().addTo(map);
+
+    const groups = [
+      { id: "g1", name: "Ομάδα 1", color: "#2563eb" },
+      { id: "g2", name: "Ομάδα 2", color: "#16a34a" },
+      { id: "g3", name: "Ομάδα 3", color: "#f97316" },
+      { id: "g4", name: "Ομάδα 4", color: "#a855f7" },
+      { id: "g5", name: "Ομάδα 5", color: "#e11d48" },
+      { id: "g6", name: "Ομάδα 6", color: "#0d9488" },
+    ];
+
+    const groupLayers = {};
+    groups.forEach((g) => {
+      groupLayers[g.id] = L.layerGroup().addTo(map);
+    });
+
+    const stopMarkers = {};
+
+    // 14 στάσεις της Οδύσσειας (σε ελληνικά)
+    const odysseyStops = [
+      { id: "troy",        name: "Τροία",               coords: [39.96, 26.24], text: "Αφετηρία μετά τον Τρωικό Πόλεμο." },
+      { id: "cicones",     name: "Κίκονες",             coords: [40.9, 25.5],   text: "Ίσμαρος: λεηλασία και αντεπίθεση των κατοίκων." },
+      { id: "lotus",       name: "Λωτοφάγοι",          coords: [33.8, 10.85],  text: "Κίνδυνος λήθης και εγκατάλειψης της επιστροφής στην πατρίδα." },
+      { id: "cyclopes",    name: "Κύκλωπες",           coords: [37.7, 15.2],   text: "Σικελία, Πολύφημος: τύφλωση του Κύκλωπα και απόδραση." },
+      { id: "aiolos",      name: "Αίολος",             coords: [38.5, 14.9],   text: "Ο θεός-βασιλιάς των ανέμων δίνει τον ασκό με τους ανέμους." },
+      { id: "laestrygones",name: "Λαιστρυγόνες",       coords: [40.7, 14.8],   text: "Γίγαντες ανθρωποφάγοι που καταστρέφουν σχεδόν όλο τον στόλο." },
+      { id: "circe",       name: "Κίρκη",              coords: [41.25, 13.03], text: "Αία: μεταμορφώνει τους συντρόφους σε ζώα· ο Οδυσσέας μένει αρκετό καιρό." },
+      { id: "underworld",  name: "Κάτω Κόσμος",        coords: [39.0, 21.0],   text: "Ο Οδυσσέας κατεβαίνει για να συμβουλευτεί τον μάντη Τειρεσία." },
+      { id: "sirens",      name: "Σειρήνες",           coords: [40.6, 14.3],   text: "Ο Οδυσσέας ακούει το τραγούδι τους δεμένος στο κατάρτι." },
+      { id: "scylla",      name: "Σκύλλα και Χάρυβδη", coords: [38.25, 15.63], text: "Ο κίνδυνος ανάμεσα σε δύο θαλάσσια τέρατα." },
+      { id: "helios",      name: "Νησί του Ήλιου",     coords: [37.0, 15.0],   text: "Οι σύντροφοι τρώνε τα ιερά βόδια του Ήλιου." },
+      { id: "calypso",     name: "Καλυψώ",             coords: [36.04, 14.23], text: "Ωγυγία: κρατά τον Οδυσσέα κοντά της για χρόνια." },
+      { id: "phaeacians",  name: "Φαίακες",            coords: [39.62, 19.92], text: "Κέρκυρα: βοηθούν τον Οδυσσέα με πλοίο να φτάσει στην Ιθάκη." },
+      { id: "ithaca",      name: "Ιθάκη",              coords: [38.36, 20.72], text: "Η πατρίδα, ο τελικός προορισμός της Οδύσσειας." },
+    ];
+
+    const odysseyCoords = [];
+
+    odysseyStops.forEach((stop) => {
+      odysseyCoords.push(stop.coords);
+      const marker = L.marker(stop.coords, { title: stop.name })
+        .addTo(odysseyLayer)
+        .bindPopup("<strong>" + stop.name + "</strong><br>" + stop.text);
+      stopMarkers[stop.id] = marker;
+    });
+
+    // Πολυγραμμή διαδρομής Οδυσσέα
+    L.polyline(odysseyCoords, {
+      color: "#800020",
+      weight: 3,
+      opacity: 0.9,
+    })
+      .addTo(odysseyLayer)
+      .bindPopup("Ενδεικτική πορεία του Οδυσσέα με τις 14 στάσεις.");
+
+    // Εμφάνιση / απόκρυψη
+    document.getElementById("toggleOdyssey").addEventListener("change", (e) => {
+      if (e.target.checked) {
+        odysseyLayer.addTo(map);
+      } else {
+        map.removeLayer(odysseyLayer);
+      }
+    });
+
+    function setupToggle(id, groupId) {
+      document.getElementById(id).addEventListener("change", (e) => {
+        if (e.target.checked) {
+          groupLayers[groupId].addTo(map);
+        } else {
+          map.removeLayer(groupLayers[groupId]);
+        }
+      });
+    }
+
+    setupToggle("toggleG1", "g1");
+    setupToggle("toggleG2", "g2");
+    setupToggle("toggleG3", "g3");
+    setupToggle("toggleG4", "g4");
+    setupToggle("toggleG5", "g5");
+    setupToggle("toggleG6", "g6");
+
+    // Κουμπάκια στάσεων
+    document.querySelectorAll(".stop-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-stop");
+        const marker = stopMarkers[id];
+        if (marker) {
+          const latlng = marker.getLatLng();
+          map.setView(latlng, 6);
+          marker.openPopup();
+        }
+      });
+    });
+
+    // Εργαλείο μαθητών: διαδρομές ομάδων (πολλά σημεία ανά διαδρομή)
+    const statusEl = document.getElementById("status");
+    let drawing = false;
+    let currentGroupId = null;
+    let currentRouteLatLngs = [];
+    let currentRoutePolyline = null;
+
+    document.querySelectorAll(".group-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentGroupId = btn.getAttribute("data-group");
+        drawing = true;
+        currentRouteLatLngs = [];
+        if (currentRoutePolyline) {
+          map.removeLayer(currentRoutePolyline);
+          currentRoutePolyline = null;
+        }
+        const group = groups.find((g) => g.id === currentGroupId);
+        statusEl.textContent =
+          (group ? group.name : "Ομάδα") +
+          ": κάντε κλικ σε σημεία της διαδρομής (αφετηρία, ενδιάμεσα, τερματισμός). Όταν τελειώσετε, πατήστε «Ολοκλήρωση τρέχουσας διαδρομής».";
+      });
+    });
+
+    document.getElementById("finishRouteBtn").addEventListener("click", () => {
+      if (!drawing || !currentGroupId || currentRouteLatLngs.length < 2) {
+        statusEl.textContent =
+          "Για να ολοκληρώσετε μια διαδρομή, χρειάζονται τουλάχιστον δύο σημεία.";
+        return;
+      }
+
+      const group = groups.find((g) => g.id === currentGroupId);
+      const defaultTitle = group ? "Διαδρομή " + group.name : "Διαδρομή ομάδας";
+
+      const title =
+        prompt(
+          "Τίτλος διαδρομής της ομάδας (προαιρετικός):",
+          defaultTitle
+        ) || defaultTitle;
+
+      const desc =
+        prompt("Σύντομη περιγραφή διαδρομής (προαιρετική):", "") || "";
+
+      let popupContent = "<strong>" + title + "</strong>";
+      if (desc.trim()) {
+        popupContent += "<br>" + desc;
+      }
+      if (currentRoutePolyline) {
+        currentRoutePolyline.bindPopup(popupContent);
+        // Μόνιμη ετικέτα με το όνομα της διαδρομής πάνω στη γραμμή
+        currentRoutePolyline.bindTooltip(title, {
+          permanent: true,
+          direction: "center",
+          className: "route-label",
+        });
+      }
+
+      statusEl.textContent =
+        (group ? group.name : "Η ομάδα") +
+        ": η διαδρομή «" +
+        title +
+        "» ολοκληρώθηκε. Μπορείτε να ξεκινήσετε νέα διαδρομή ή άλλη ομάδα.";
+
+      drawing = false;
+      currentGroupId = null;
+      currentRouteLatLngs = [];
+      currentRoutePolyline = null;
+    });
+
+    document.getElementById("clearRoutesBtn").addEventListener("click", () => {
+      groups.forEach((g) => {
+        groupLayers[g.id].clearLayers();
+      });
+      if (currentRoutePolyline) {
+        map.removeLayer(currentRoutePolyline);
+      }
+      drawing = false;
+      currentGroupId = null;
+      currentRouteLatLngs = [];
+      currentRoutePolyline = null;
+      statusEl.textContent =
+        "Όλες οι διαδρομές ομάδων διαγράφηκαν. Επίλεξε «Νέα διαδρομή» για κάποια ομάδα για να ξεκινήσεις ξανά.";
+    });
+
+    map.on("click", (e) => {
+      if (!drawing || !currentGroupId) return;
+
+      const group = groups.find((g) => g.id === currentGroupId);
+      const color = group ? group.color : "#2563eb";
+
+      currentRouteLatLngs.push(e.latlng);
+
+      if (!currentRoutePolyline) {
+        // πρώτο σημείο: δημιουργία polyline
+        currentRoutePolyline = L.polyline(currentRouteLatLngs, {
+          color: color,
+          weight: 3,
+          opacity: 0.9,
+        }).addTo(groupLayers[currentGroupId]);
+      } else {
+        // επόμενα σημεία: ενημέρωση polyline
+        currentRoutePolyline.setLatLngs(currentRouteLatLngs);
+      }
+
+      statusEl.textContent =
+        (group ? group.name : "Η ομάδα") +
+        ": προστέθηκε σημείο στη διαδρομή. Συνέχισε με κλικ ή πάτησε «Ολοκλήρωση τρέχουσας διαδρομής».";
+    });
+  </script>
+</body>
+</html>
